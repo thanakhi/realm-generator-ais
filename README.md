@@ -105,6 +105,35 @@ Do not use `dependency_overrides` for this: it forces the analyzer version
 without re-solving the rest, and the resulting failures come from the other
 packages rather than from this one.
 
+## Weekly check
+
+`.github/workflows/ci.yml` runs the test suite on every push to `main` and on
+every pull request. Every Monday it also runs on a schedule, and that run:
+
+- resolves the newest versions the constraints allow (`pubspec.lock` is not
+  committed) and runs the suite, so an analyzer release that breaks the build
+  shows up within a week;
+- compares upstream with `.github/upstream-baseline.json`
+  (`.github/scripts/upstream_watch.sh`) and reports a new `realm`,
+  `realm_common`, `realm_dart` or `realm_generator` release on pub.dev, an
+  analyzer major version outside this fork's range, and a tag, a release or a
+  package version change on `nielsenko/realm-dart@upgrade`.
+
+A scheduled run that fails or finds a difference opens an issue assigned to the
+repository owner, one per finding, and does not open a second one while the
+first is still open. After acting on a finding, update the baseline file and
+close the issue.
+
+To see the current differences without opening issues:
+
+```bash
+.github/scripts/upstream_watch.sh
+```
+
+GitHub disables scheduled workflows in a public repository after 60 days
+without repository activity, and sends a notice first. Re-enable the workflow
+from the Actions tab when that happens.
+
 ## Syncing with upstream
 
 `nielsenko/realm-dart@upgrade` is rebased from time to time. A later revision

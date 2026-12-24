@@ -1,0 +1,19 @@
+{
+  "pub_dev": {
+    "realm": "20.2.0",
+    "realm_common": "20.2.0",
+    "realm_dart": "20.2.0",
+    "realm_generator": "20.2.0"
+  },
+  "community_fork": {
+    "repo": "nielsenko/realm-dart",
+    "branch": "upgrade",
+    "tags": 0,
+    "releases": 0,
+    "versions": {
+      "realm": "20.2.0",
+      "realm_common": "20.2.0",
+      "realm_generator": "20.2.0"
+    }
+  }
+}

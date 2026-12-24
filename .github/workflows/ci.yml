@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 02:17 UTC (09:17 in Bangkok).
+    - cron: "17 2 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on the newest analyzer in range
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      # pubspec.lock is not committed, so this resolves the newest versions
+      # the constraints allow, analyzer included.
+      - name: Resolve dependencies
+        run: dart pub upgrade
+      - name: Record the resolved versions
+        run: |
+          {
+            echo '```'
+            dart --version 2>&1
+            dart pub deps --style=compact \
+              | grep -E '^- (analyzer|build|build_runner|dart_style|realm_common|source_gen) ' || true
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test
+        run: dart test
+      - name: Open an issue when a scheduled run fails
+        if: failure() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          .github/scripts/open_issue.sh \
+            "Weekly check: tests fail on the newest analyzer in range" \
+            "The scheduled run could not resolve dependencies or the test suite failed: $RUN_URL
+
+          The resolved versions are in the run summary. See \"When a new analyzer release breaks the build\" in README.md."
+
+  upstream:
+    name: Watch upstream
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare upstream with the baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/upstream_watch.sh --open-issues
